@@ -37,11 +37,11 @@ export function AdminLoginForm() {
   return (
     <form className="admin-login-form" onSubmit={submit}>
       <label>
-        Email / login
+        Электронная почта или логин
         <input autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} />
       </label>
       <label>
-        Password
+        Пароль
         <input autoComplete="current-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
       </label>
       <button className="btn primary" disabled={loading} type="submit">

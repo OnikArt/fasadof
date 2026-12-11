@@ -25,6 +25,8 @@ export function SupportChat() {
   const [rating, setRating] = useState(0);
   const [ratingComment, setRatingComment] = useState("");
   const listRef = useRef<HTMLDivElement | null>(null);
+  const chatRef = useRef<HTMLElement | null>(null);
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
 
   const applyResponse = useCallback((payload: ChatResponse) => {
     setSession(payload.session);
@@ -56,12 +58,17 @@ export function SupportChat() {
   }, [open, poll]);
 
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [messages, open]);
 
   useEffect(() => {
-    document.body.classList.toggle("chat-lock", open);
-    return () => document.body.classList.remove("chat-lock");
+    if (!open) return;
+    chatRef.current?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") { setOpen(false); launcherRef.current?.focus(); }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
   async function action(actionName: "message" | "request_operator", content?: string) {
@@ -116,14 +123,14 @@ export function SupportChat() {
   return (
     <div className="support-chat-root">
       {open && (
-        <section className="support-chat-window" aria-label="Чат с ФасадоФ">
+        <section ref={chatRef} tabIndex={-1} role="dialog" className="support-chat-window" aria-label="Чат с ФасадоФ">
           <aside className="chat-side-panel"><BrandLogo compact /><h2>ФасадоФ</h2><p>Мебельные материалы на заказ</p><ul><li><strong>Быстрые ответы</strong><span>Поможем подобрать материал и рассчитать стоимость</span></li><li><strong>Фото и чертежи</strong><span>Опишите задачу и пришлите детали менеджеру</span></li><li><strong>Консультация</strong><span>Подскажем по цветам, фактурам, срокам и доставке</span></li></ul></aside>
           <header>
             <div><strong>ФасадоФ</strong><span>{session?.operatorName ? `Вам отвечает: ${session.operatorName}` : managerOnline ? "Менеджер в сети" : "Помощник на связи"}</span></div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Закрыть чат">×</button>
+            <button type="button" onClick={() => { setOpen(false); launcherRef.current?.focus(); }} aria-label="Закрыть чат">×</button>
           </header>
           <div className="support-chat-messages" ref={listRef}>
-            {messages.length === 0 && <div className="chat-welcome"><strong>Здравствуйте! 👋</strong><p>Поможем с выбором фасадов и столешниц. Чем можем помочь?</p><div className="chat-quick-actions">{["Рассчитать стоимость проекта", "Подобрать материал или цвет", "Узнать сроки и доставку", "Другое"].map((item) => <button type="button" key={item} disabled={loading} onClick={() => void action("message", item)}>{item}<span aria-hidden="true">›</span></button>)}</div></div>}
+            {messages.length === 0 && <div className="chat-welcome"><strong>Здравствуйте!</strong><p>Поможем с выбором фасадов и столешниц. Чем можем помочь?</p><div className="chat-quick-actions">{["Рассчитать стоимость проекта", "Подобрать материал или цвет", "Узнать сроки и доставку", "Другое"].map((item) => <button type="button" key={item} disabled={loading} onClick={() => void action("message", item)}>{item}</button>)}</div></div>}
             {messages.map((item) => (
               <article className={`chat-message ${item.role}`} key={item.id}>
                 {(item.authorName || item.role === "assistant") && <small>{item.authorName || "Помощник"}</small>}
@@ -150,7 +157,7 @@ export function SupportChat() {
           {error && <p className="chat-error" role="alert">{error}</p>}
         </section>
       )}
-      <button className="support-chat-launcher" type="button" aria-expanded={open} aria-label={open ? "Закрыть чат" : "Открыть чат"} onClick={() => { setOpen((value) => !value); if (!open) analytics.track("chat_open"); }}>
+      <button ref={launcherRef} className="support-chat-launcher" type="button" aria-expanded={open} aria-label={open ? "Закрыть чат" : "Открыть чат"} onClick={() => { setOpen((value) => !value); if (!open) analytics.track("chat_open"); }}>
         {open ? "×" : <><span aria-hidden="true">↗</span><b>Написать</b></>}
       </button>
     </div>

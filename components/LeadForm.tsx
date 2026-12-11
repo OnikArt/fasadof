@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useMemo, useRef, useState } from "react";
 import { PhoneInput } from "@/components/PhoneInput";
 import { BUSINESS } from "@/config/business";
 import { analytics } from "@/features/analytics/analytics";
@@ -14,6 +14,8 @@ type Status = "idle" | "loading" | "success" | "error";
 
 export function LeadForm({ product = "" }: { product?: string }) {
   const [step, setStep] = useState(0);
+  const fieldsetRef = useRef<HTMLFieldSetElement>(null);
+  const submitting = useRef(false);
   const [status, setStatus] = useState<Status>("idle");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState({
@@ -38,11 +40,12 @@ export function LeadForm({ product = "" }: { product?: string }) {
   function next() {
     analytics.track("lead_start", { step });
     setStep((current) => Math.min(current + 1, 3));
+    requestAnimationFrame(() => fieldsetRef.current?.focus());
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (status === "loading") return;
+    if (submitting.current) return;
 
     const nextErrors: Record<string, string> = {};
     if (!form.name.trim()) nextErrors.name = "Укажите имя";
@@ -52,9 +55,11 @@ export function LeadForm({ product = "" }: { product?: string }) {
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
+      requestAnimationFrame(() => fieldsetRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
 
+    submitting.current = true;
     setStatus("loading");
 
     try {
@@ -84,6 +89,8 @@ export function LeadForm({ product = "" }: { product?: string }) {
       setStatus("success");
     } catch {
       setStatus("error");
+    } finally {
+      submitting.current = false;
     }
   }
 
@@ -98,17 +105,19 @@ export function LeadForm({ product = "" }: { product?: string }) {
 
   return (
     <form className="lead-form" onSubmit={submit} noValidate>
+      <div className="stepper" aria-live="polite"><span>Шаг {step + 1} из 4</span><span>{["Задача", "Материал", "Детали", "Контакты"][step]}</span></div>
       <div className="form-progress" aria-hidden="true">
         <span style={{ width: progress }} />
       </div>
 
       {step === 0 && (
-        <fieldset>
+        <fieldset ref={fieldsetRef} tabIndex={-1}>
           <legend>Что нужно?</legend>
           <div className="choice-grid">
             {needs.map((need) => (
               <button
                 className={form.need === need ? "choice active" : "choice"}
+                aria-pressed={form.need === need}
                 key={need}
                 onClick={() => updateField("need", need)}
                 type="button"
@@ -122,12 +131,13 @@ export function LeadForm({ product = "" }: { product?: string }) {
       )}
 
       {step === 1 && (
-        <fieldset>
+        <fieldset ref={fieldsetRef} tabIndex={-1}>
           <legend>Материал</legend>
           <div className="choice-grid">
             {materials.map((material) => (
               <button
                 className={form.material === material ? "choice active" : "choice"}
+                aria-pressed={form.material === material}
                 key={material}
                 onClick={() => updateField("material", material)}
                 type="button"
@@ -141,7 +151,7 @@ export function LeadForm({ product = "" }: { product?: string }) {
       )}
 
       {step === 2 && (
-        <fieldset>
+        <fieldset ref={fieldsetRef} tabIndex={-1}>
           <legend>Объём</legend>
           <label>
             Примерная площадь или комментарий
@@ -156,29 +166,31 @@ export function LeadForm({ product = "" }: { product?: string }) {
       )}
 
       {step === 3 && (
-        <fieldset>
+        <fieldset ref={fieldsetRef} tabIndex={-1}>
           <legend>Контакты</legend>
           <label>
             Имя
-            <input autoComplete="name" aria-invalid={Boolean(errors.name)} value={form.name} onChange={(event) => updateField("name", event.target.value)} />
-            {errors.name && <span className="field-error" role="alert">{errors.name}</span>}
+            <input aria-label="Имя" autoComplete="name" required aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? "lead-name-error" : undefined} value={form.name} onChange={(event) => updateField("name", event.target.value)} />
+            {errors.name && <span id="lead-name-error" className="field-error" role="alert">{errors.name}</span>}
           </label>
           <label>
             Электронная почта <span className="optional-label">необязательно</span>
             <input
               aria-invalid={Boolean(errors.email)}
+              aria-label="Электронная почта"
+              aria-describedby={errors.email ? "lead-email-error" : undefined}
               autoComplete="email"
               inputMode="email"
               type="email"
               value={form.email}
               onChange={(event) => updateField("email", event.target.value)}
             />
-            {errors.email && <span className="field-error" role="alert">{errors.email}</span>}
+            {errors.email && <span id="lead-email-error" className="field-error" role="alert">{errors.email}</span>}
           </label>
           <label>
             Телефон
-            <PhoneInput aria-invalid={Boolean(errors.phone)} value={form.phone} onValueChange={(formatted) => updateField("phone", formatted)} />
-            {errors.phone && <span className="field-error" role="alert">{errors.phone}</span>}
+            <PhoneInput aria-label="Телефон" required aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "lead-phone-error" : undefined} value={form.phone} onValueChange={(formatted) => updateField("phone", formatted)} />
+            {errors.phone && <span id="lead-phone-error" className="field-error" role="alert">{errors.phone}</span>}
           </label>
           <label>
             Комментарий
@@ -187,12 +199,15 @@ export function LeadForm({ product = "" }: { product?: string }) {
           <label className="checkbox">
             <input
               checked={form.consent}
+              required
+              aria-invalid={Boolean(errors.consent)}
+              aria-describedby={errors.consent ? "lead-consent-error" : undefined}
               onChange={(event) => updateField("consent", event.target.checked)}
               type="checkbox"
             />
-            <span>Согласен на обработку персональных данных</span>
+            <span>Согласен на <a href="/privacy" target="_blank" rel="noreferrer">обработку персональных данных</a></span>
           </label>
-          {errors.consent && <span className="field-error" role="alert">{errors.consent}</span>}
+          {errors.consent && <span id="lead-consent-error" className="field-error" role="alert">{errors.consent}</span>}
           <button className="btn primary" disabled={status === "loading"} type="submit">
             {status === "loading" ? "Отправляем" : "Отправить заявку"}
           </button>
@@ -201,6 +216,7 @@ export function LeadForm({ product = "" }: { product?: string }) {
           )}
         </fieldset>
       )}
+      {step > 0 && <button className="form-back" type="button" disabled={status === "loading"} onClick={() => { setStep(current => current - 1); requestAnimationFrame(() => fieldsetRef.current?.focus()); }}>Предыдущий шаг</button>}
     </form>
   );
 }

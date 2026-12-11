@@ -553,7 +553,7 @@ export function SupportAdmin({ manager }: { manager: AdminManager }) {
           </div>
         </div>
         <div className="admin-view-tabs admin-mobile-nav" role="tablist" aria-label="Разделы админки">
-          <button className={view === "dashboard" ? "active" : ""} onClick={() => selectView("dashboard")} type="button">Dashboard</button>
+          <button className={view === "dashboard" ? "active" : ""} onClick={() => selectView("dashboard")} type="button">Обзор</button>
           <button className={view === "dialogs" ? "active" : ""} onClick={() => selectView("dialogs")} type="button"><span>Диалоги</span>{waitingDialogCount > 0 && <b>{waitingDialogCount}</b>}</button>
           {isAdmin && <button className={view === "commands" ? "active" : ""} onClick={() => selectView("commands")} type="button">Команды чата</button>}
           <button className={view === "products" ? "active" : ""} onClick={() => selectView("products")} type="button">Товары</button>
@@ -576,7 +576,7 @@ export function SupportAdmin({ manager }: { manager: AdminManager }) {
           <header>
             <div>
               <p className="eyebrow">Обзор</p>
-              <h2>Dashboard</h2>
+              <h2>Обзор</h2>
             </div>
           </header>
           <div className="admin-metric-grid">

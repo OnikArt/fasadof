@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { SupportChat } from "@/components/SupportChat";
 import { BUSINESS } from "@/config/business";
+import { SiteChrome } from "@/components/SiteChrome";
+import { SITE_THEME } from "@/config/theme";
 import "./globals.css";
+import "./editorial.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(BUSINESS.siteUrl),
@@ -70,12 +73,14 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="ru">
+    <html lang="ru" data-season={SITE_THEME.season}>
       <head>
         <link rel="preload" href="/fonts/sofia-sans-variable.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
       </head>
       <body>
+        <a className="skip-link" href="#main-content">Перейти к содержимому</a>
         {children}
+        <SiteChrome />
         <SupportChat />
         <script
           type="application/ld+json"

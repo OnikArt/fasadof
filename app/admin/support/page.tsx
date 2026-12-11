@@ -22,7 +22,7 @@ export default async function AdminSupportPage() {
   if (!manager) redirect("/admin/login");
 
   return (
-    <main className="admin-page">
+    <main id="main-content" tabIndex={-1} className="admin-page">
       <SupportAdmin manager={{ id: manager.id ?? manager.email, name: manager.name, email: manager.email, role: manager.role }} />
     </main>
   );

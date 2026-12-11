@@ -9,22 +9,34 @@ import { usePathname } from "next/navigation";
 const navItems = [
   { href: "/catalog", label: "Каталог" },
   { href: "/#materials", label: "Материалы" },
-  { href: "/#production", label: "Производство" },
+  { href: "/#production", label: "Как заказать" },
   { href: "/#delivery", label: "Доставка" },
-  { href: "/#contacts", label: "Контакты" },
+  { href: "/contacts", label: "Контакты" },
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ immersive = false }: { immersive?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDialogElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpen = useRef(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    if (!immersive) return;
+    const handleScroll = () => setScrolled(window.scrollY > 40);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [immersive]);
 
   useEffect(() => {
     document.body.classList.toggle("menu-lock", open);
     if (open && !menuRef.current?.open) menuRef.current?.showModal();
     if (!open && menuRef.current?.open) menuRef.current.close();
     if (open) closeRef.current?.focus();
+    if (!open && wasOpen.current) triggerRef.current?.focus();
+    wasOpen.current = open;
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") setOpen(false);
@@ -57,7 +69,7 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="site-header">
+    <header className={"site-header" + (immersive ? " immersive" : "") + (scrolled ? " is-scrolled" : "")}>
       <div className="header-shell">
         <a className="brand" href="/" onClick={closeMenu} aria-label="ФасадоФ - на главную">
           <BrandLogo compact />
@@ -76,6 +88,7 @@ export function SiteHeader() {
           Рассчитать проект
         </a>
         <button
+          ref={triggerRef}
           aria-controls="mobile-menu"
           aria-expanded={open}
           className="menu-button"

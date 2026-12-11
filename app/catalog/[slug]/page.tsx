@@ -93,7 +93,6 @@ export default async function ProductOrCategoryPage({ params }: PageProps) {
           "@type": "Offer",
           priceCurrency: "RUB",
           price: product.priceFrom,
-          availability: "https://schema.org/InStock",
         }
       : undefined,
   };
@@ -111,21 +110,20 @@ export default async function ProductOrCategoryPage({ params }: PageProps) {
   return (
     <>
       <SiteHeader />
-      <main className="product-page page-main">
+      <main id="main-content" tabIndex={-1} className="product-page page-main">
         <div className="section product-back-row">
           <ProductBackButton />
         </div>
+        <header className="section product-editorial-heading">
+          <nav className="breadcrumbs" aria-label="Хлебные крошки"><a href="/">Главная</a><span>/</span><a href="/catalog">Каталог</a><span>/</span><span aria-current="page">{product.material}</span></nav>
+          <p className="eyebrow">{productCategories[product.category]} / {product.material}</p>
+          <h1>{product.name}</h1>
+        </header>
         <section className="section product-detail-hero">
           <ProductGallery product={product} />
 
           <aside className="product-info">
-            <nav className="breadcrumbs" aria-label="Хлебные крошки">
-              <a href="/">Главная</a>
-              <span>/</span>
-              <a href="/catalog">Каталог</a>
-            </nav>
-            <p className="eyebrow">{productCategories[product.category]} / {product.material}</p>
-            <h1>{product.name}</h1>
+            <p className="eyebrow">Материал для вашего проекта</p>
             <strong>{formatPrice(product)}</strong>
             <p>{product.description}</p>
             {product.features && (
@@ -137,22 +135,18 @@ export default async function ProductOrCategoryPage({ params }: PageProps) {
             )}
             {product.application && <p><b>Применение:</b> {product.application}</p>}
             <a className="btn primary" href="#product-order">Рассчитать материал</a>
+            <p className="product-delivery">{BUSINESS.delivery.label}. Стоимость проекта уточняется по размерам.</p>
+            <dl className="product-specs">
+              <div><dt>Материал</dt><dd>{product.material}</dd></div>
+              <div><dt>Категория</dt><dd>{productCategories[product.category] ?? product.category}</dd></div>
+              {product.application && <div><dt>Применение</dt><dd>{product.application}</dd></div>}
+            </dl>
           </aside>
         </section>
 
-        <section className="section production-section" aria-labelledby="material-use-title">
-          <div className="section-grid">
-            <div className="section-kicker">Материал в задаче</div>
-            <div className="section-heading">
-              <h2 id="material-use-title">Смотрим не образец, а мебельный сценарий.</h2>
-              <p>На расчете важны площадь, торцы, профиль, соседние материалы и то, как фасад будет работать в комнате.</p>
-            </div>
-          </div>
-          <div className="capability-grid">
-            <article className="capability-card"><span>01</span><h3>Большая плоскость</h3></article>
-            <article className="capability-card"><span>02</span><h3>Торец и профиль</h3></article>
-            <article className="capability-card"><span>03</span><h3>Соседние материалы</h3></article>
-          </div>
+        <section className="section material-context" aria-labelledby="material-use-title">
+          <div><p className="eyebrow">В вашем интерьере</p><h2 id="material-use-title">От образца<br />к <em>пространству.</em></h2></div>
+          <div><p>{product.fullDescription || product.application || product.description}</p><p>Для индивидуального расчёта уточним размеры, профиль, торцы и сочетание с соседними материалами.</p><a className="text-link" href="#product-order">Обсудить ваш проект</a></div>
         </section>
 
         <section className="section order-section" id="product-order" aria-labelledby="product-order-title">
@@ -206,21 +200,23 @@ async function CategoryLanding({ slug }: { slug: string }) {
   return (
     <>
       <SiteHeader />
-      <main className="catalog-page page-main">
-        <section className="section catalog-intro">
-          <div className="section-grid">
-            <div className="section-kicker">Категория</div>
-            <div className="section-heading">
+      <main id="main-content" tabIndex={-1} className="catalog-page page-main">
+        <section className="section category-intro">
+          <nav className="breadcrumbs" aria-label="Хлебные крошки"><a href="/">Главная</a><span>/</span><a href="/catalog">Каталог</a></nav>
+          <div className="category-intro-grid">
+            <div>
+              <p className="eyebrow">Коллекция материалов</p>
               <h1>{category.title}</h1>
               <p>{category.intro}</p>
+              <a className="text-link" href="/catalog">Весь каталог</a>
             </div>
-            <a className="section-link" href="/catalog">Весь каталог</a>
+            {categoryProducts[0] && <div className="category-illustration"><ProductGallery product={categoryProducts[0]} /></div>}
           </div>
         </section>
         <section className="section">
           <div className="product-grid">
             {categoryProducts.map((item) => (
-              <ProductCard key={item.id} product={item} />
+              <ProductCard key={item.id} product={item} headingLevel={2} />
             ))}
           </div>
         </section>
